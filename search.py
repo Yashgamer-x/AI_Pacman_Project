@@ -87,7 +87,30 @@ def depthFirstSearch(problem: SearchProblem):
     print("Start's successors:", problem.getSuccessors(problem.getStartState()))
     """
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    from game import Directions
+    from util import Stack
+
+    stack = Stack()
+    visited = set()
+
+    stack.push((problem.getStartState(), []))
+
+    while not stack.isEmpty():
+        currentState, actions  = stack.pop()
+
+        if currentState in visited:
+            continue
+
+        visited.add(currentState)
+
+        if problem.isGoalState(currentState):
+            return actions
+
+        for successor, action, cost in problem.getSuccessors(currentState):
+            if successor not in visited:
+                stack.push((successor, actions + [action]))
+
+    return []
 
 def breadthFirstSearch(problem: SearchProblem):
     """Search the shallowest nodes in the search tree first."""
