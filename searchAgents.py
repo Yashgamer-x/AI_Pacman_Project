@@ -334,11 +334,10 @@ class CornersProblem(search.SearchProblem):
             x, y = currentPosition
             dx, dy = Actions.directionToVector(action)
             nextx, nexty = int(x + dx), int(y + dy)
+            hitsWall = self.walls[nextx][nexty]
 
-            if not self.walls[nextx][nexty]:
-
+            if not hitsWall:
                 nextPosition = (nextx, nexty)
-
                 newVisitedCorners = visitedCorners
 
                 if nextPosition in self.corners and \
