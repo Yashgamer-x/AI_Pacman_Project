@@ -115,7 +115,28 @@ def depthFirstSearch(problem: SearchProblem):
 def breadthFirstSearch(problem: SearchProblem):
     """Search the shallowest nodes in the search tree first."""
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    from util import Queue
+
+    queue = Queue()
+    visited = set()
+
+    queue.push((problem.getStartState(), []))
+
+    while not queue.isEmpty():
+        currentState, actions = queue.pop()
+
+        if currentState in visited:
+            continue
+
+        visited.add(currentState)
+
+        if problem.isGoalState(currentState):
+            return actions
+
+        for successor, action, cost in problem.getSuccessors(currentState):
+            if successor not in visited:
+                queue.push((successor, actions + [action]))
+
 
 def uniformCostSearch(problem: SearchProblem):
     """Search the node of least total cost first."""
