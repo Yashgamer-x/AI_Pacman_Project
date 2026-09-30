@@ -381,7 +381,34 @@ def cornersHeuristic(state: Any, problem: CornersProblem):
     walls = problem.walls # These are the walls of the maze, as a Grid (game.py)
 
     "*** YOUR CODE HERE ***"
-    return 0 # Default to trivial solution
+    currentState = state[0]
+    visitedCorners = state[1]
+
+    unvisitedCorners = []
+
+    for corner in corners:
+        if corner not in visitedCorners:
+            unvisitedCorners.append(corner)
+
+    totalDistance = 0
+
+    while unvisitedCorners:
+        closestCorner = min(
+            unvisitedCorners,
+            key=lambda corner:
+            abs(currentState[0] - corner[0]) +
+            abs(currentState[1] - corner[1])
+        )
+
+        distance = (
+            abs(currentState[0] - closestCorner[0]) +
+            abs(currentState[1] - closestCorner[1])
+        )
+        totalDistance += distance
+        currentState = closestCorner
+        unvisitedCorners.remove(closestCorner)
+
+    return totalDistance
 
 class AStarCornersAgent(SearchAgent):
     "A SearchAgent for FoodSearchProblem using A* and your foodHeuristic"
