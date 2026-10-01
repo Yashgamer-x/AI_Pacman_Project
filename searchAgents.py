@@ -502,7 +502,54 @@ def foodHeuristic(state: Tuple[Tuple, List[List]], problem: FoodSearchProblem):
     """
     position, foodGrid = state
     "*** YOUR CODE HERE ***"
-    return 0
+
+    food = foodGrid.asList()
+
+    if not food:
+        return 0
+
+    maxDistance = 0
+
+    for foodPosition in food:
+
+        # BFS to find actual shortest path to this food
+        queue = util.Queue()
+        queue.push((position, 0))
+
+        visited = {position}
+
+        while not queue.isEmpty():
+            currentPosition, distance = queue.pop()
+
+            if currentPosition == foodPosition:
+                maxDistance = max(maxDistance, distance)
+                break
+
+            x, y = currentPosition
+
+            for action in [
+                Directions.NORTH,
+                Directions.SOUTH,
+                Directions.EAST,
+                Directions.WEST
+            ]:
+                dx, dy = Actions.directionToVector(action)
+
+                nextx = int(x + dx)
+                nexty = int(y + dy)
+
+                nextPosition = (nextx, nexty)
+
+                if problem.walls[nextx][nexty]:
+                    continue
+
+                if nextPosition in visited:
+                    continue
+
+                visited.add(nextPosition)
+                queue.push((nextPosition, distance + 1))
+
+    return maxDistance
 
 class ClosestDotSearchAgent(SearchAgent):
     "Search for all food using a sequence of searches"
