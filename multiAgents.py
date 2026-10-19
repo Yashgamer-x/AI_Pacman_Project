@@ -170,7 +170,73 @@ class MinimaxAgent(MultiAgentSearchAgent):
         Returns whether or not the game state is a losing state
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        numAgents = gameState.getNumAgents()
+
+        def minimax(state: GameState, agentIndex: int, depth: int):
+            if state.isWin() or state.isLose() or depth == self.depth:
+                return self.evaluationFunction(state)
+
+            legalActions = state.getLegalActions(agentIndex)
+
+            if not legalActions:
+                return self.evaluationFunction(state)
+
+            if agentIndex == 0:
+                bestValue = float("-inf")
+                for action in legalActions:
+                    successor = state.generateSuccessor(agentIndex, action)
+
+                    nextAgent = 1 if numAgents >= 1 else 0
+                    nextDepth = depth + 1 if nextAgent == 0 else depth
+
+                    value = minimax(successor, nextAgent, nextDepth)
+                    bestValue = max(bestValue, value)
+
+                return bestValue
+            else:
+                bestValue = float("inf")
+
+                for action in legalActions:
+                    successor = state.generateSuccessor(agentIndex, action)
+
+                    if agentIndex == numAgents - 1:
+                        # All ghosts have moved; begin Pacman's next turn.
+                        nextAgent = 0
+                        nextDepth = depth + 1
+                    else:
+                        # The next ghost moves.
+                        nextAgent = agentIndex + 1
+                        nextDepth = depth
+
+                    value = minimax(successor, nextAgent, nextDepth)
+                    bestValue = min(bestValue, value)
+
+                return bestValue
+
+        # Select the best action for Pacman at the root.
+        legalActions = gameState.getLegalActions(0)
+
+        if not legalActions:
+            return Directions.STOP
+
+        bestAction = legalActions[0]
+        bestValue = float("-inf")
+
+        for action in legalActions:
+            successor = gameState.generateSuccessor(0, action)
+
+            # Pacman's move begins a ply, but the depth increases
+            # only after Pacman and every ghost have moved.
+            if numAgents >= 1:
+                value = minimax(successor, 1, 0)
+            else:
+                value = minimax(successor, 0, 1)
+
+            if value > bestValue:
+                bestValue = value
+                bestAction = action
+
+        return bestAction
 
 class AlphaBetaAgent(MultiAgentSearchAgent):
     """
