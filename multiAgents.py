@@ -405,7 +405,79 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
         legal moves.
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        self.numAgents = gameState.getNumAgents()
+
+        bestAction = Directions.STOP
+        bestValue = float("-inf")
+
+        legalActions = gameState.getLegalActions(0)
+
+        for action in legalActions:
+            successor = gameState.generateSuccessor(0, action)
+
+            if self.numAgents > 1:
+                value = self.expectValue(successor, 1, 0)
+            else:
+                value = self.maxValue(successor, 0, 1)
+
+            if value > bestValue:
+                bestValue = value
+                bestAction = action
+        return bestAction
+
+    def expectValue(self, gameState: GameState, agentIndex:int, depth: int)->float:
+        if self.isTerminal(gameState, depth):
+            return self.evaluationFunction(gameState)
+
+        legalActions = gameState.getLegalActions(agentIndex)
+
+        if not legalActions:
+            return self.evaluationFunction(gameState)
+
+        totalValue = 0
+
+        for action in legalActions:
+            successor = gameState.generateSuccessor(agentIndex, action)
+
+            if agentIndex == self.numAgents - 1:
+                value = self.maxValue(successor, 0, depth+1)
+            else:
+                value = self.expectValue(successor, agentIndex+1, depth)
+
+            totalValue += value
+
+        return totalValue / len(legalActions)
+
+    def maxValue(self, gameState: GameState, agentIndex: int, depth: int):
+        if self.isTerminal(gameState, depth):
+            return self.evaluationFunction(gameState)
+
+        legalActions = gameState.getLegalActions(agentIndex)
+
+        if not legalActions:
+            return self.evaluationFunction(gameState)
+
+        bestValue = float("-inf")
+
+        for action in legalActions:
+            successor = gameState.generateSuccessor(agentIndex, action)
+
+            if self.numAgents > 1:
+                value = self.expectValue(successor, 1, depth)
+            else:
+                value = self.maxValue(successor, 0, depth + 1)
+
+            bestValue = max(bestValue, value)
+
+        return bestValue
+
+    def isTerminal(self, gameState: GameState, depth: int):
+        return (
+            gameState.isWin()
+            or gameState.isLose()
+            or depth == self.depth
+        )
+
 
 def betterEvaluationFunction(currentGameState: GameState):
     """
@@ -415,7 +487,61 @@ def betterEvaluationFunction(currentGameState: GameState):
     DESCRIPTION: <write something here so we know what you did>
     """
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    if currentGameState.isWin():
+        return float("inf")
+
+    if currentGameState.isLose():
+        return float("-inf")
+
+    from util import manhattanDistance
+
+    pacmanPosition = currentGameState.getPacmanPosition()
+    food = currentGameState.getFood().asList()
+    capsules = currentGameState.getCapsules()
+    ghosts = currentGameState.getGhostStates()
+
+    score = currentGameState.getScore()
+
+    # Encourage Pacman to collect remaining food.
+    if food:
+        foodDistances = [
+            manhattanDistance(pacmanPosition, foodPosition)
+            for foodPosition in food
+        ]
+
+        nearestFoodDistance = min(foodDistances)
+
+        score += 10.0 / (nearestFoodDistance + 1)
+        score -= 4.0 * len(food)
+
+    # Encourage Pacman to collect power capsules.
+    score -= 15.0 * len(capsules)
+
+    if capsules:
+        capsuleDistances = [
+            manhattanDistance(pacmanPosition, capsulePosition)
+            for capsulePosition in capsules
+        ]
+        score += 5.0 / (min(capsuleDistances) + 1)
+
+    # Avoid active ghosts, but approach frightened ghosts.
+    for ghost in ghosts:
+        ghostPosition = ghost.getPosition()
+        ghostDistance = manhattanDistance(
+            pacmanPosition, ghostPosition
+        )
+
+        if ghost.scaredTimer > 0:
+            score += 20.0 / (ghostDistance + 1)
+        else:
+            if ghostDistance <= 1:
+                score -= 300
+            elif ghostDistance <= 2:
+                score -= 120.0 / ghostDistance
+            else:
+                score -= 3.0 / ghostDistance
+
+    return score
 
 # Abbreviation
 better = betterEvaluationFunction
