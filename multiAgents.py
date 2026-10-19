@@ -170,50 +170,8 @@ class MinimaxAgent(MultiAgentSearchAgent):
         Returns whether or not the game state is a losing state
         """
         "*** YOUR CODE HERE ***"
-        numAgents = gameState.getNumAgents()
+        self.numAgents = gameState.getNumAgents()
 
-        def minimax(state: GameState, agentIndex: int, depth: int):
-            if state.isWin() or state.isLose() or depth == self.depth:
-                return self.evaluationFunction(state)
-
-            legalActions = state.getLegalActions(agentIndex)
-
-            if not legalActions:
-                return self.evaluationFunction(state)
-
-            if agentIndex == 0:
-                bestValue = float("-inf")
-                for action in legalActions:
-                    successor = state.generateSuccessor(agentIndex, action)
-
-                    nextAgent = 1 if numAgents >= 1 else 0
-                    nextDepth = depth + 1 if nextAgent == 0 else depth
-
-                    value = minimax(successor, nextAgent, nextDepth)
-                    bestValue = max(bestValue, value)
-
-                return bestValue
-            else:
-                bestValue = float("inf")
-
-                for action in legalActions:
-                    successor = state.generateSuccessor(agentIndex, action)
-
-                    if agentIndex == numAgents - 1:
-                        # All ghosts have moved; begin Pacman's next turn.
-                        nextAgent = 0
-                        nextDepth = depth + 1
-                    else:
-                        # The next ghost moves.
-                        nextAgent = agentIndex + 1
-                        nextDepth = depth
-
-                    value = minimax(successor, nextAgent, nextDepth)
-                    bestValue = min(bestValue, value)
-
-                return bestValue
-
-        # Select the best action for Pacman at the root.
         legalActions = gameState.getLegalActions(0)
 
         if not legalActions:
@@ -225,18 +183,99 @@ class MinimaxAgent(MultiAgentSearchAgent):
         for action in legalActions:
             successor = gameState.generateSuccessor(0, action)
 
-            # Pacman's move begins a ply, but the depth increases
-            # only after Pacman and every ghost have moved.
-            if numAgents >= 1:
-                value = minimax(successor, 1, 0)
+            if self.numAgents > 1:
+                value = self.minimax(successor, 1, 0)
             else:
-                value = minimax(successor, 0, 1)
+                value = self.minimax(successor, 0, 1)
 
             if value > bestValue:
                 bestValue = value
                 bestAction = action
 
         return bestAction
+
+    def minimax(self, state: GameState, agentIndex: int, depth: int):
+        """
+        Decide whether the current agent should maximize or minimize.
+        """
+
+        if self.isTerminal(state, depth):
+            return self.evaluationFunction(state)
+
+        if agentIndex == 0:
+            return self.maxValue(state, agentIndex, depth)
+
+        return self.minValue(state, agentIndex, depth)
+
+    def maxValue(self, state: GameState, agentIndex: int, depth: int):
+        """
+        Pacman chooses the action with the highest value.
+        """
+
+        legalActions = state.getLegalActions(agentIndex)
+
+        if not legalActions:
+            return self.evaluationFunction(state)
+
+        bestValue = float("-inf")
+
+        for action in legalActions:
+            successor = state.generateSuccessor(agentIndex, action)
+
+            if self.numAgents > 1:
+                nextAgent = 1
+                nextDepth = depth
+            else:
+                nextAgent = 0
+                nextDepth = depth + 1
+
+            value = self.minimax(successor, nextAgent, nextDepth)
+
+            bestValue = max(bestValue, value)
+
+        return bestValue
+
+    def minValue(self, state: GameState, agentIndex: int, depth: int):
+        """
+        Each ghost chooses the action with the lowest value for Pacman.
+        """
+
+        legalActions = state.getLegalActions(agentIndex)
+
+        if not legalActions:
+            return self.evaluationFunction(state)
+
+        bestValue = float("inf")
+
+        for action in legalActions:
+            successor = state.generateSuccessor(agentIndex, action)
+
+            if agentIndex == self.numAgents - 1:
+                # The last ghost finishes the current ply.
+                nextAgent = 0
+                nextDepth = depth + 1
+            else:
+                # Move to the next ghost in the same ply.
+                nextAgent = agentIndex + 1
+                nextDepth = depth
+
+            value = self.minimax(successor, nextAgent, nextDepth)
+
+            bestValue = min(bestValue, value)
+
+        return bestValue
+
+    def isTerminal(self, state: GameState, depth: int):
+        """
+        Check whether the search should stop.
+        """
+
+        return (
+                state.isWin()
+                or state.isLose()
+                or depth == self.depth
+        )
+
 
 class AlphaBetaAgent(MultiAgentSearchAgent):
     """
@@ -248,7 +287,110 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
         Returns the minimax action using self.depth and self.evaluationFunction
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        self.numAgents = gameState.getNumAgents()
+        alpha = float("-inf")
+        beta = float("inf")
+        bestAction = Directions.STOP
+        bestValue = float("-inf")
+        legalActions = gameState.getLegalActions(0)
+
+        for action in legalActions:
+            successor = gameState.generateSuccessor(0, action)
+
+            if self.numAgents > 1:
+                value = self.minValue(successor, 1, 0, alpha, beta)
+            else:
+                value = self.maxValue(successor, 0, 1, alpha, beta)
+
+            if value > bestValue:
+                bestValue = value
+                bestAction = action
+
+            alpha = max(alpha, value)
+
+        return bestAction
+
+    def maxValue(self, state, agentIndex, depth, alpha, beta):
+        """
+        Pacman's turn: maximize the evaluation value.
+        """
+
+        if self.isTerminal(state, depth):
+            return self.evaluationFunction(state)
+
+        legalActions = state.getLegalActions(agentIndex)
+
+        if not legalActions:
+            return self.evaluationFunction(state)
+
+        value = float("-inf")
+
+        for action in legalActions:
+            successor = state.generateSuccessor(agentIndex, action)
+
+            if self.numAgents > 1:
+                nextValue = self.minValue(
+                    successor, 1, depth, alpha, beta
+                )
+            else:
+                nextValue = self.maxValue(
+                    successor, 0, depth + 1, alpha, beta
+                )
+
+            value = max(value, nextValue)
+
+            # Prune only when value is strictly greater than beta.
+            if value > beta:
+                return value
+
+            alpha = max(alpha, value)
+
+        return value
+
+    def minValue(self, gameState: GameState, agentIndex: int, depth: int, alpha, beta):
+        """
+        Ghosts' turn: minimize Pacman's evaluation value.
+        """
+        if self.isTerminal(gameState, depth):
+            return self.evaluationFunction(gameState)
+
+        legalActions = gameState.getLegalActions(agentIndex)
+
+        if not legalActions:
+            return self.evaluationFunction(gameState)
+
+        value = float("inf")
+
+        for action in legalActions:
+            successor = gameState.generateSuccessor(agentIndex, action)
+
+            if agentIndex == self.numAgents - 1:
+                nextValue = self.maxValue(
+                    successor, 0, depth + 1, alpha, beta
+                )
+            else:
+                # Move to the next ghost without increasing depth.
+                nextValue = self.minValue(
+                    successor, agentIndex + 1, depth, alpha, beta
+                )
+
+            value = min(value, nextValue)
+
+            if value < alpha:
+                return value
+
+            beta = min(beta, value)
+        return value
+
+    def isTerminal(self, state: GameState, depth:int)->bool:
+        """
+        Determine whether the search should stop.
+        """
+        return (
+                state.isWin()
+                or state.isLose()
+                or depth == self.depth
+        )
 
 class ExpectimaxAgent(MultiAgentSearchAgent):
     """
