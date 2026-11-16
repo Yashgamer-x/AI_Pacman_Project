@@ -4,7 +4,7 @@
 # educational purposes provided that (1) you do not distribute or publish
 # solutions, (2) you retain this notice, and (3) you provide clear
 # attribution to UC Berkeley, including a link to http://ai.berkeley.edu.
-# 
+#
 # Attribution Information: The Pacman AI projects were developed at UC Berkeley.
 # The core projects and autograders were primarily created by John DeNero
 # (denero@cs.berkeley.edu) and Dan Klein (klein@cs.berkeley.edu).
@@ -27,20 +27,16 @@ class Question(object):
         print('Method not implemented: %s' % inspect.stack()[1][3])
         sys.exit(1)
 
-    def __init__(self, questionDict, display, timeout=None):
+    def __init__(self, questionDict, display):
         self.maxPoints = int(questionDict['max_points'])
         self.testCases = []
         self.display = display
-        self.timeout = int(questionDict["timeout"]) if "timeout" in questionDict else None
 
     def getDisplay(self):
         return self.display
 
     def getMaxPoints(self):
         return self.maxPoints
-
-    def getTimeout(self):
-        return self.timeout
 
     # Note that 'thunk' must be a function which accepts a single argument,
     # namely a 'grading' object
@@ -64,6 +60,7 @@ class PassAllTestsQuestion(Question):
             grades.fail("Tests failed.")
         else:
             grades.assignFullCredit()
+
 
 class ExtraCreditPassAllTestsQuestion(Question):
     def __init__(self, questionDict, display):
@@ -96,11 +93,12 @@ class HackedPartialCreditQuestion(Question):
         for testCase, f in self.testCases:
             testResult = f(grades)
             if "points" in testCase.testDict:
-                if testResult: points += float(testCase.testDict["points"])
+                if testResult:
+                    points += float(testCase.testDict["points"])
             else:
                 passed = passed and testResult
 
-        ## FIXME: Below terrible hack to match q3's logic
+        # FIXME: Below terrible hack to match q3's logic
         if int(points) == self.maxPoints and not passed:
             grades.assignZeroCredit()
         else:
@@ -120,6 +118,7 @@ class Q6PartialCreditQuestion(Question):
         if False in results:
             grades.assignZeroCredit()
 
+
 class PartialCreditQuestion(Question):
     """Fails any test which returns False, otherwise doesn't effect the grades object.
     Partial credit tests will add the required points."""
@@ -134,15 +133,11 @@ class PartialCreditQuestion(Question):
                 return False
 
 
-
 class NumberPassedQuestion(Question):
     """Grade is the number of test cases passed."""
 
     def execute(self, grades):
         grades.addPoints([f(grades) for _, f in self.testCases].count(True))
-
-
-
 
 
 # Template modeling a generic test case
@@ -190,13 +185,13 @@ class TestCase(object):
         return False
 
     # This should really be question level?
-    #
     def testPartial(self, grades, points, maxPoints):
         grades.addPoints(points)
         extraCredit = max(0, points - maxPoints)
         regularCredit = points - extraCredit
 
-        grades.addMessage('%s: %s (%s of %s points)' % ("PASS" if points >= maxPoints else "FAIL", self.path, regularCredit, maxPoints))
+        grades.addMessage('%s: %s (%s of %s points)' % (
+            "PASS" if points >= maxPoints else "FAIL", self.path, regularCredit, maxPoints))
         if extraCredit > 0:
             grades.addMessage('EXTRA CREDIT: %s points' % (extraCredit,))
 
@@ -207,4 +202,3 @@ class TestCase(object):
 
     def addMessage(self, message):
         self.messages.extend(message.split('\n'))
-
