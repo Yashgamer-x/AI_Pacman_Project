@@ -65,6 +65,19 @@ class ValueIterationAgent(ValueEstimationAgent):
           value iteration, V_k+1(...) depends on V_k(...)'s.
         """
         "*** YOUR CODE HERE ***"
+        for _ in range(self.iterations):
+            newValues = util.Counter()
+            for state in self.mdp.getStates():
+                if self.mdp.isTerminal(state):
+                    continue
+
+                actions = self.mdp.getPossibleActions(state)
+                if not actions:
+                    continue
+                newValues[state] = max(
+                    self.computeQValueFromValues(state, action) for action in actions
+                )
+            self.values = newValues
 
     def getValue(self, state):
         """
@@ -78,7 +91,15 @@ class ValueIterationAgent(ValueEstimationAgent):
           value function stored in self.values.
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        def transitionValueSolver(transition):
+            nextState, probability = transition
+            reward = self.mdp.getReward(state, action, nextState)
+            value = self.getValue(nextState)
+            return probability*(reward+self.discount*value)
+
+        transitions = self.mdp.getTransitionStatesAndProbs(state, action)
+        # transitionValues = [transitionValueSolver(transition) for transition in transitions]
+        return sum([transitionValueSolver(transition) for transition in transitions])
 
     def computeActionFromValues(self, state):
         """
@@ -90,7 +111,12 @@ class ValueIterationAgent(ValueEstimationAgent):
           terminal state, you should return None.
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        possibleActions = self.mdp.getPossibleActions(state)
+        if not possibleActions:
+            return None
+        # values = [self.computeQValueFromValues(state, action) for action in possibleActions]
+        return max(possibleActions,
+               key=lambda action: self.computeQValueFromValues(state, action))
 
     def getPolicy(self, state):
         return self.computeActionFromValues(state)
