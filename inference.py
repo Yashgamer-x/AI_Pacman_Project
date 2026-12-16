@@ -103,7 +103,17 @@ def normalize(factor):
     sum to zero.
     """
     "*** YOUR CODE HERE ***"
-    raise_not_defined()
+    total = factor.total()
+
+    if total == 0:
+        raise ValueError('Cannot normalize empty factor')
+
+    result = Factor(factor.variables, factor.domains)
+
+    for a in factor.assignments():
+        result.set(a, factor.get(a)/total)
+
+    return result
 
 
 # =====================================================================
