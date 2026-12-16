@@ -44,22 +44,18 @@ def join_factors(factors):
     factors = list(factors)
     variables = []
     domains = {}
-
-    for factor in factors:
-        for variable in factor.variables:
-            if variable not in domains:
-                variables.append(variable)
-                domains[variable] = factor.domains[variable]
-
+    for f in factors:
+        for v in f.variables:
+            if v not in domains:
+                variables.append(v)
+                domains[v] = f.domains[v]
 
     result = Factor(variables, domains)
-
-    for assignment in result.assignments():
+    for a in result.assignments():
         p = 1.0
-        for factor in factors:
-            p *= factor.get(assignment)
-        result.set(assignment, p)
-
+        for f in factors:
+            p *= f.get(a)
+        result.set(a, p)
     return result
 
 
@@ -79,16 +75,15 @@ def eliminate(factor, var):
     if var not in factor.variables:
         raise ValueError('Cannot eliminate %s: factor is over %r' % (var, factor.variables))
 
-    keep = [variable for variable in factor.variables if variable == var]
+    keep = [v for v in factor.variables if v != var]
     result = Factor(keep, factor.domains)
-    for assignment in result.assignments():
+    for a in result.assignments():
         total = 0.0
-        full = dict(assignment)
+        full = dict(a)
         for x in factor.domains[var]:
             full[var] = x
             total += factor.get(full)
-        result.set(assignment, total)
-
+        result.set(a, total)
     return result
 
 
@@ -104,15 +99,12 @@ def normalize(factor):
     """
     "*** YOUR CODE HERE ***"
     total = factor.total()
-
     if total == 0:
-        raise ValueError('Cannot normalize empty factor')
+        raise ValueError('Cannot normalize a factor whose entries sum to zero')
 
     result = Factor(factor.variables, factor.domains)
-
     for a in factor.assignments():
-        result.set(a, factor.get(a)/total)
-
+        result.set(a, factor.get(a) / total)
     return result
 
 
@@ -134,7 +126,11 @@ def inference_by_enumeration(bn, query_vars, evidence):
     Return a Factor over the query variables.
     """
     "*** YOUR CODE HERE ***"
-    raise_not_defined()
+    joint = join_factors(bn.factors(evidence))
+    for h in bn.variables:
+        if h not in query_vars and h not in evidence:
+            joint = eliminate(joint, h)
+    return normalize(joint)
 
 
 # =====================================================================
