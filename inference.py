@@ -76,7 +76,20 @@ def eliminate(factor, var):
     Raise a ValueError if `var` is not one of the factor's variables.
     """
     "*** YOUR CODE HERE ***"
-    raise_not_defined()
+    if var not in factor.variables:
+        raise ValueError('Cannot eliminate %s: factor is over %r' % (var, factor.variables))
+
+    keep = [variable for variable in factor.variables if variable == var]
+    result = Factor(keep, factor.domains)
+    for assignment in result.assignments():
+        total = 0.0
+        full = dict(assignment)
+        for x in factor.domains[var]:
+            full[var] = x
+            total += factor.get(full)
+        result.set(assignment, total)
+
+    return result
 
 
 # =====================================================================
