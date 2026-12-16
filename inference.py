@@ -13,6 +13,8 @@ Run the autograder with
     python3 autograder.py            (all questions)
     python3 autograder.py -q q3      (one question)
 """
+from typing import Set
+
 from bayesnet import Factor, restrict, sample_value
 
 
@@ -39,7 +41,26 @@ def join_factors(factors):
     returns a factor over no variables whose one entry is 1.0.
     """
     "*** YOUR CODE HERE ***"
-    raise_not_defined()
+    factors = list(factors)
+    variables = []
+    domains = {}
+
+    for factor in factors:
+        for variable in factor.variables:
+            if variable not in domains:
+                variables.append(variable)
+                domains[variable] = factor.domains[variable]
+
+
+    result = Factor(variables, domains)
+
+    for assignment in result.assignments():
+        p = 1.0
+        for factor in factors:
+            p *= factor.get(assignment)
+        result.set(assignment, p)
+
+    return result
 
 
 # =====================================================================
